@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LTFU Risk Calculator - Solitary Kidney Stone Patients</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container {
+    max-width: 800px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 16px;
+    padding: 30px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.3);
+  }
+  h1 { color: #333; margin-bottom: 10px; font-size: 28px; }
+  .subtitle { color: #666; margin-bottom: 30px; font-size: 14px; }
+  .form-group {
+    margin-bottom: 20px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+  }
+  label {
+    display: block;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 8px;
+    font-size: 15px;
+  }
+  .hint { color: #666; font-size: 13px; margin-top: 4px; }
+  input[type="number"], select {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #ddd;
+    border-radius: 6px;
+    font-size: 15px;
+    transition: border .2s;
+  }
+  input[type="number"]:focus, select:focus {
+    outline: none;
+    border-color: #667eea;
+  }
+  .radio-group {
+    display: flex;
+    gap: 20px;
+    margin-top: 8px;
+  }
+  .radio-group label {
+    display: flex;
+    align-items: center;
+    font-weight: 400;
+    margin: 0;
+  }
+  .radio-group input[type="radio"] {
+    margin-right: 6px;
+    width: auto;
+  }
+  .btn {
+    width: 100%;
+    padding: 15px;
+    background: #667eea;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: background .2s;
+  }
+  .btn:hover { background: #5568d3; }
+  .result {
+    margin-top: 30px;
+    padding: 25px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 12px;
+    color: #fff;
+    display: none;
+  }
+  .result.show { display: block; }
+  .risk-value {
+    font-size: 48px;
+    font-weight: 700;
+    margin: 15px 0;
+  }
+  .risk-label { font-size: 18px; opacity: .9; }
+  .risk-bar {
+    height: 30px;
+    background: rgba(255,255,255,.3);
+    border-radius: 15px;
+    overflow: hidden;
+    margin-top: 15px;
+  }
+  .risk-fill {
+    height: 100%;
+    background: #fff;
+    transition: width .5s ease;
+    border-radius: 15px;
+  }
+  .interpretation {
+    margin-top: 20px;
+    padding: 15px;
+    background: rgba(255,255,255,.2);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>LTFU Risk Calculator for Solitary Kidney Stone Patients</h1>
+    <p class="subtitle">Based on Multivariable Logistic Regression Model (AUC = 0.826)</p>
+
+    <form id="calcForm">
+      <div class="form-group">
+        <label>CSDI Score (Caregiver Strain During Illness)</label>
+        <input type="number" id="csdi" step="0.1" required>
+        <div class="hint">Range: -18 to 10</div>
+      </div>
+
+      <div class="form-group">
+        <label>Diastolic Blood Pressure (DBP, mmHg)</label>
+        <input type="number" id="dbp" min="50" max="160" required>
+        <div class="hint">Range: 50-160 mmHg</div>
+      </div>
+
+      <div class="form-group">
+        <label>Systolic Blood Pressure (SBP, mmHg)</label>
+        <input type="number" id="sbp" min="0" max="200" required>
+        <div class="hint">Range: 0-200 mmHg</div>
+      </div>
+
+      <div class="form-group">
+        <label>Drive Time (hours)</label>
+        <input type="number" id="drive" step="0.1" min="0" max="18" required>
+        <div class="hint">Driving time to hospital (hours)</div>
+      </div>
+
+      <div class="form-group">
+        <label>Stone Maximum Diameter (mm)</label>
+        <input type="number" id="stone" step="0.1" min="0" required>
+        <div class="hint">Maximum stone diameter (millimeters)</div>
+      </div>
+
+      <div class="form-group">
+        <label>Heart Failure</label>
+        <div class="radio-group">
+          <label><input type="radio" name="hf" value="0" checked> No</label>
+          <label><input type="radio" name="hf" value="1"> Yes</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Multiple Stones</label>
+        <div class="radio-group">
+          <label><input type="radio" name="multi" value="0" checked> No</label>
+          <label><input type="radio" name="multi" value="1"> Yes</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Prior Surgery</label>
+        <div class="radio-group">
+          <label><input type="radio" name="prior" value="0" checked> No</label>
+          <label><input type="radio" name="prior" value="1"> Yes</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Regular Exercise</label>
+        <div class="radio-group">
+          <label><input type="radio" name="exercise" value="0" checked> No</label>
+          <label><input type="radio" name="exercise" value="1"> Yes</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Residual Stone</label>
+        <div class="radio-group">
+          <label><input type="radio" name="residual" value="0" checked> No</label>
+          <label><input type="radio" name="residual" value="1"> Yes</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Insurance Type</label>
+        <select id="insurance">
+          <option value="self">Self-Pay</option>
+          <option value="local">Local Insurance</option>
+          <option value="nonlocal">Non-Local Insurance</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn">Calculate LTFU Risk</button>
+    </form>
+
+    <div class="result" id="result">
+      <div class="risk-label">Loss to Follow-Up Risk</div>
+      <div class="risk-value" id="riskValue">0%</div>
+      <div class="risk-bar">
+        <div class="risk-fill" id="riskBar"></div>
+      </div>
+      <div class="interpretation" id="interpretation"></div>
+    </div>
+  </div>
+
+<script>
+  const coef = {
+    intercept: Math.log(0.011),
+    csdi: Math.log(1.131),
+    dbp: Math.log(1.018),
+    sbp: Math.log(1.023),
+    drive: Math.log(1.234),
+    stone: Math.log(0.977),
+    hf: Math.log(3.068),
+    multi: Math.log(3.566),
+    prior: Math.log(0.412),
+    exercise: Math.log(0.096),
+    residual: Math.log(0.634),
+    ins_local: Math.log(0.499),
+    ins_nonlocal: Math.log(0.781)
+  };
+
+  document.getElementById('calcForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const csdi = parseFloat(document.getElementById('csdi').value);
+    const dbp = parseFloat(document.getElementById('dbp').value);
+    const sbp = parseFloat(document.getElementById('sbp').value);
+    const drive = parseFloat(document.getElementById('drive').value);
+    const stone = parseFloat(document.getElementById('stone').value);
+    const hf = parseInt(document.querySelector('input[name="hf"]:checked').value);
+    const multi = parseInt(document.querySelector('input[name="multi"]:checked').value);
+    const prior = parseInt(document.querySelector('input[name="prior"]:checked').value);
+    const exercise = parseInt(document.querySelector('input[name="exercise"]:checked').value);
+    const residual = parseInt(document.querySelector('input[name="residual"]:checked').value);
+    const insurance = document.getElementById('insurance').value;
+
+    let logit = coef.intercept +
+                coef.csdi * csdi +
+                coef.dbp * dbp +
+                coef.sbp * sbp +
+                coef.drive * drive +
+                coef.stone * stone +
+                coef.hf * hf +
+                coef.multi * multi +
+                coef.prior * prior +
+                coef.exercise * exercise +
+                coef.residual * residual;
+
+    if (insurance === 'local') logit += coef.ins_local;
+    if (insurance === 'nonlocal') logit += coef.ins_nonlocal;
+
+    const prob = 1 / (1 + Math.exp(-logit));
+    const risk = (prob * 100).toFixed(1);
+
+    document.getElementById('riskValue').textContent = risk + '%';
+    document.getElementById('riskBar').style.width = risk + '%';
+
+    let interp = '';
+    if (prob < 0.3) {
+      interp = 'Low Risk: This patient has a low risk of LTFU. Standard follow-up protocols are recommended.';
+    } else if (prob < 0.6) {
+      interp = 'Moderate Risk: This patient has a moderate risk of LTFU. Enhanced follow-up reminders and patient education are recommended.';
+    } else {
+      interp = 'High Risk: This patient has a high risk of LTFU. Intensive follow-up strategies (e.g., phone reminders, home visits) are strongly recommended.';
+    }
+    document.getElementById('interpretation').textContent = interp;
+
+    document.getElementById('result').classList.add('show');
+    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+</script>
+</body>
+</html>
